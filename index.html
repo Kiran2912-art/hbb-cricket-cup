@@ -183,7 +183,7 @@ async function refresh(){
   if(!db)return toast('Offline mode: nothing to refresh');
   try{
     for(const[col,key]of[['teams','teams'],['matches','matches']]){const s=await db.collection(col).get();applyCol(key,col)(s)}
-    const c=await db.collection('config').get();const d=c.docs.find(x=>x.id==='main');if(d&&!busy('config/main'))S.cfg={...DEF,...clone(d.data())};
+    const c=await db.collection('config').get();const d=c.docs.find(x=>x.id==='main');if(d&&!busy('config/main'))S.cfg={...DEF,...clone(d.data())};const n=c.docs.find(x=>x.id==='info');if(!busy('config/info'))S.info=n?clone(n.data()):null;
     pend=false;document.activeElement?.blur?.();draw();toast('Up to date');
   }catch(e){toast('Could not refresh. Try reloading the page.')}
 }
@@ -194,7 +194,7 @@ const timer=setTimeout(()=>{if(!ready){bar('Shared storage is not responding. Yo
   if(!db){clearTimeout(timer);ready=true;bar('Could not connect to the live score database. Check the Firebase settings in config.js.');draw();return}
   listen('teams',applyCol('teams','teams'));
   listen('matches',applyCol('matches','matches'));
-  listen('config',snap=>{const d=snap.docs.find(x=>x.id==='main');if(d&&!busy('config/main'))S.cfg={...DEF,...clone(d.data())}});
+  listen('config',snap=>{const d=snap.docs.find(x=>x.id==='main');if(d&&!busy('config/main'))S.cfg={...DEF,...clone(d.data())};const n=snap.docs.find(x=>x.id==='info');if(!busy('config/info'))S.info=n?clone(n.data()):null});
 })();
 
 /* ---------- helpers ---------- */
@@ -597,18 +597,36 @@ const INFO={
   format:['League stage: every team plays 2 matches. Win = 2 points, tie = 1 point.','Teams level on points are separated by net run rate.','Top 4 go to the semi-finals: #1 v #4 and #2 v #3. Semi-final winners play the final.'],
   game:['5 overs per side. Underarm bowling only: the bowler stands and bowls.','8 players per team. Only registered players can play.','Each bowler bowls a maximum of 1 over, so 5 different bowlers per innings.','Wide and no-ball = 1 extra run, and the ball is bowled again.','An innings ends when 7 wickets fall.','Boundary lines are fixed by the umpires before the first match and are the same for all matches.','A new batter must reach the crease within 2 minutes of a wicket.','A tie in the semi-finals or final is decided by a Super Over (1 over each, 2 wickets). If that is also tied, the team with more boundaries in the match wins.','Every team must be at the ground and ready 30 minutes before its match.','Captains do the toss 10 minutes before their match.'],
   discipline:['1st warning: the umpire warns the player for bad behaviour.','2nd warning: 5 penalty runs to the opposing team.','3rd warning: the player is sent off and the team must bring in a substitute.','A substitute must be approved by both umpires and cannot be a player from another team.','Anyone found drunk or under the influence of any substance is removed immediately and cannot play for the rest of the tournament.','Captains are responsible for their team\'s behaviour on and off the field.','The umpire\'s decision is final. No arguments with umpires, scorers or organisers.'],
+  fee:'Entry fee ₹200 per team. Captains pay Ashwin before match day.',
+  day:['First ball 11:00 AM. Matches run back to back in 30-minute slots, with a 15-minute break before the final.','5:00 PM: prize distribution and birthday celebration. Everyone please stay back.'],
   team:[['Pasha','Shamiyana, plates, glasses, mic and speaker'],['Anand','Chairs, food, soft drinks'],['Santhosh P','Coordination with all staff and teams'],['Santhosh & Mona','Prize distribution and birthday celebration'],['Ashwin','Collects entry fees from captains'],['Cletus','Lead commentator']]
 };
+let infoEdit=false;
+const canEdit=()=>typeof VIEW==='undefined'?!ro:(!VIEW&&!ro);
+const getInfo=()=>({...INFO,...(S.info||{})});
+const pairs=a=>a.map(x=>x.join(' | ')).join('\n');
 function info(){
-  const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
-  return`<div class="cols" style="margin-top:20px">
-  <div><h2 style="margin-top:0">Prizes</h2><div class="card">${INFO.prizes.map(([k,v])=>`<div class="fx" style="grid-template-columns:minmax(0,1fr) auto"><div class="t">${esc(k)}</div><div class="num" style="font-size:30px;font-weight:700;color:var(--red)">${esc(v)}</div></div>`).join('')}
-  <p class="sm" style="margin:10px 0 0"><b>Entry fee ₹200 per team.</b> Captains pay Ashwin before match day.</p></div>
-  <h2>The day</h2><div class="card"><p style="margin:0">First ball <b>${esc(ampm(S.cfg.start))}</b>. Matches run back to back in 30-minute slots, with a 15-minute break before the final.</p><p style="margin:8px 0 0"><b>5:00 PM: prize distribution and birthday celebration.</b> Everyone please stay back.</p></div>
-  <h2>Format</h2><div class="card"><ul style="margin:0;padding-left:20px">${li(INFO.format)}</ul></div></div>
-  <div><h2 style="margin-top:0">Game rules</h2><div class="card"><ol style="margin:0;padding-left:22px">${li(INFO.game)}</ol></div>
-  <h2>Discipline</h2><div class="card" style="border-color:var(--red)"><ol style="margin:0;padding-left:22px">${li(INFO.discipline)}</ol></div>
-  <h2>Organising team</h2><div class="card">${INFO.team.map(([k,v])=>`<div class="fx" style="grid-template-columns:130px minmax(0,1fr)"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div></div></div>`;
+  const I=getInfo(),li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+  if(infoEdit&&canEdit()){
+    const ta=(id,l,v,n)=>`<label style="display:grid;gap:4px;margin-top:14px"><b>${l}</b><textarea id="${id}" rows="${n}" style="width:100%">${esc(v)}</textarea></label>`;
+    return`<h2>Edit rules &amp; prizes</h2><p class="mute">One item per line. For prizes and the organising team, put a | between the two parts, for example <b>Winner | ₹3,000</b>.</p>
+    ${ta('if-prizes','Prizes (name | amount)',pairs(I.prizes),6)}${ta('if-fee','Entry fee note',I.fee,2)}${ta('if-day','The day',I.day.join('\n'),3)}
+    ${ta('if-format','Format',I.format.join('\n'),4)}${ta('if-game','Game rules',I.game.join('\n'),10)}${ta('if-discipline','Discipline rules',I.discipline.join('\n'),8)}${ta('if-team','Organising team (name | role)',pairs(I.team),7)}
+    <div class="acts"><button class="pri" data-a="sinfo">Save for everyone</button><button data-a="cinfo">Cancel</button><button data-a="rinfo">Reset to original</button></div>`;
+  }
+  return`${canEdit()?'<div class="acts"><button data-a="einfo">Edit rules &amp; prizes</button></div>':''}<div class="cols" style="margin-top:20px">
+  <div><h2 style="margin-top:0">Prizes</h2><div class="card">${I.prizes.map(([k,v])=>`<div class="fx" style="grid-template-columns:minmax(0,1fr) auto"><div class="t">${esc(k)}</div><div class="num" style="font-size:30px;font-weight:700;color:var(--red)">${esc(v||'')}</div></div>`).join('')}
+  <p class="sm" style="margin:10px 0 0"><b>${esc(I.fee)}</b></p></div>
+  <h2>The day</h2><div class="card">${I.day.map(x=>`<p style="margin:0 0 8px">${esc(x)}</p>`).join('')}</div>
+  <h2>Format</h2><div class="card"><ul style="margin:0;padding-left:20px">${li(I.format)}</ul></div></div>
+  <div><h2 style="margin-top:0">Game rules</h2><div class="card"><ol style="margin:0;padding-left:22px">${li(I.game)}</ol></div>
+  <h2>Discipline</h2><div class="card" style="border-color:var(--red)"><ol style="margin:0;padding-left:22px">${li(I.discipline)}</ol></div>
+  <h2>Organising team</h2><div class="card">${I.team.map(([k,v])=>`<div class="fx" style="grid-template-columns:130px minmax(0,1fr)"><b>${esc(k)}</b><span>${esc(v||'')}</span></div>`).join('')}</div></div></div>`;
+}
+function readInfo(){
+  const L=id=>$('#'+id).value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const P=id=>L(id).map(s=>{const i=s.indexOf('|');return i<0?[s,'']:[s.slice(0,i).trim(),s.slice(i+1).trim()]});
+  return{prizes:P('if-prizes'),fee:$('#if-fee').value.trim(),day:L('if-day'),format:L('if-format'),game:L('if-game'),discipline:L('if-discipline'),team:P('if-team')};
 }
 
 /* ---------- events ---------- */
@@ -644,6 +662,10 @@ document.addEventListener('click',e=>{
     saveM(m);return draw()}
   if(a==='inn2'){const I=m.inns[0];m.inns.push({bat:I.bowl,bowl:I.bat,balls:[],cur:{s:null,ns:null,bw:null}});saveM(m);return draw()}
   if(a==='finish'){m.status='done';m.result=result(m)?.text||'';saveM(m);return draw()}
+  if(a==='einfo'){infoEdit=true;return draw()}
+  if(a==='cinfo'){infoEdit=false;pend=false;return draw()}
+  if(a==='sinfo'){S.info=readInfo();put('config/info',S.info);infoEdit=false;pend=false;document.activeElement?.blur?.();toast('Saved for everyone');return draw()}
+  if(a==='rinfo')return ask('Put back the original rules and prizes?','Reset',()=>{S.info=null;put('config/info',null);infoEdit=false;draw()});
   if(a==='rtrial')return ask('Clear all balls from the practice match?','Reset',()=>{Object.assign(m,{inns:[],status:'scheduled'});delete m.toss;delete m.tieWin;delete m.result;saveM(m);draw()});
   if(a==='reopen'){m.status='live';saveM(m);return draw()}
   if(a==='copy'){navigator.clipboard?.writeText(summary(m)).then(()=>toast('Summary copied'),()=>modal(`<h3>Copy this summary</h3><textarea rows="10" style="width:100%">${esc(summary(m))}</textarea><div class="acts"><button data-a="close">Done</button></div>`));return}
