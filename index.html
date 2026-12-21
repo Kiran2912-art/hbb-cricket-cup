@@ -513,20 +513,23 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function teams(){
   const ids=tids();
   if(VIEW)return`<h2>Teams</h2><div class="tgrid">${ids.map(id=>{const t=S.teams[id];return`<div class="card"><h3>${esc(t.name)}</h3><ol style="margin:8px 0 0;padding-left:22px">${(t.players||[]).map(p=>`<li>${esc(p.name)}${p.cap?' <b>(C)</b>':''}</li>`).join('')}</ol></div>`}).join('')}</div>`;
-  return`<h2>Teams</h2>
-  <details ${ids.length?'':'open'} class="card"><summary style="cursor:pointer;font-weight:600;min-height:32px">Paste a team sheet (adds new teams, updates existing ones by name)</summary>
-  <p class="mute sm">Copy straight from Excel or Sheets: a team name on its own line, then rows of No., Player name, Role (write Captain), Confirmed (✓ or Yes). Existing scores are kept for players whose names match.</p>
-  <textarea id="imp" rows="8" style="width:100%" placeholder="HBB Butchers&#10;1	Kamlesh kumar ram&#10;2	Mohd Tohid	Captain	✓"></textarea>
-  <div class="acts"><button class="pri" data-a="imp">Import sheet</button></div></details>
-  <div class="tgrid" style="margin-top:16px">${ids.map(id=>{const t=S.teams[id],ps=t.players||[],ok=ps.filter(p=>p.ok).length;
+  const card=id=>{const t=S.teams[id],ps=t.players||[],ok=ps.filter(p=>p.ok).length;
     return`<div class="card"><input type="text" style="width:100%;font-family:'Barlow Condensed';font-size:24px;font-weight:600" data-c="tname" data-t="${esc(id)}" value="${esc(t.name)}">
     <p class="sm mute">${ps.length} players · ${ok} confirmed${ps.length!==8?' · <b style="color:var(--red)">squad of '+ps.length+', expected 8</b>':''}</p>
     ${ps.map(p=>`<div class="pl"><input type="text" data-c="pname" data-t="${esc(id)}" data-p="${esc(p.id)}" value="${esc(p.name)}" aria-label="Player name">
       <label class="ck"><input type="checkbox" data-c="cap" data-t="${esc(id)}" data-p="${esc(p.id)}" ${p.cap?'checked':''}>C</label>
       <label class="ck"><input type="checkbox" data-c="ok" data-t="${esc(id)}" data-p="${esc(p.id)}" ${p.ok?'checked':''}>✓</label>
       <button class="x1" data-a="delp" data-t="${esc(id)}" data-p="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></div>`).join('')}
-    <div class="acts"><button data-a="addp" data-t="${esc(id)}">Add player</button><button data-a="delt" data-t="${esc(id)}">Remove team</button></div></div>`}).join('')}</div>
-  <div class="acts"><button data-a="addt">Add team</button></div><p class="mute sm">C marks the captain, ✓ marks players confirmed for match day.</p>`;
+    <div class="acts"><button data-a="addp" data-t="${esc(id)}">Add player</button><button data-a="delt" data-t="${esc(id)}">Remove team</button></div></div>`};
+  const prac=Object.values(S.teams).filter(t=>t.trial).sort((a,b)=>(a.order??0)-(b.order??0)).map(t=>t.id);
+  return`<h2>Teams</h2>
+  <details ${ids.length?'':'open'} class="card"><summary style="cursor:pointer;font-weight:600;min-height:32px">Paste a team sheet (adds new teams, updates existing ones by name)</summary>
+  <p class="mute sm">Copy straight from Excel or Sheets: a team name on its own line, then rows of No., Player name, Role (write Captain), Confirmed (✓ or Yes). Existing scores are kept for players whose names match.</p>
+  <textarea id="imp" rows="8" style="width:100%" placeholder="HBB Butchers&#10;1	Kamlesh kumar ram&#10;2	Mohd Tohid	Captain	✓"></textarea>
+  <div class="acts"><button class="pri" data-a="imp">Import sheet</button></div></details>
+  <div class="tgrid" style="margin-top:16px">${ids.map(card).join('')}</div>
+  <div class="acts"><button data-a="addt">Add team</button></div><p class="mute sm">C marks the captain, ✓ marks players confirmed for match day.</p>
+  ${prac.length?`<h2>Practice teams</h2><p class="mute">Only used in the practice match. Edit any name here to try a quick fix: it changes on every phone straight away.</p><div class="tgrid">${prac.map(card).join('')}</div>`:''}`;
 }
 function parse(txt){
   const out=[];let cur=null;
