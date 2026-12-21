@@ -151,7 +151,7 @@ function put(path,data){
   if(!db||ro)return;
   const q=Q[path]??={busy:false,next:undefined};
   q.next=data===null?null:clone(data);
-  if(!q.busy)flush(path);
+  if(!q.busy){q.busy=true;queueMicrotask(()=>flush(path))}
 }
 async function flush(path){
   const q=Q[path];q.busy=true;
@@ -358,7 +358,7 @@ function fxRow(m){
 function home(){
   const ms=sorted();
   if(!tids().length)return`<div class="empty"><h3>No teams yet</h3><p class="mute">Paste your team sheet to get started.</p><a href="#teams"><button class="pri">Add teams</button></a></div>`;
-  const live=ms.filter(m=>m.status==='live');
+  const live=all().filter(m=>m.status==='live');
   const next=ms.find(m=>m.status!=='done'&&m.status!=='live');
   let hero='';
   if(live.length)hero=live.map(m=>boardHTML(m,false)).join('');
@@ -384,12 +384,12 @@ function cm(){
 function outSet(I){return new Set((I.balls||[]).filter(b=>b.w).map(b=>b.o))}
 const lone=I=>S.cfg.lastMan&&inn(I).w===nPl(I.bat)-1;
 function score(){
-  const ms=VIEW?sorted():all();
+  const ms=all();
   if(!ms.length)return`<div class="empty"><h3>No fixtures yet</h3><a href="#fixtures"><button class="pri">Plan fixtures</button></a></div>`;
   const m=cm();
   const pick=`<div class="frm" style="margin-top:20px"><label>Match<select data-c="sel">${ms.map(x=>`<option value="${esc(x.id)}" ${m&&x.id===m.id?'selected':''}>${esc(x.code)} · ${esc(sideName(x,1))} v ${esc(sideName(x,2))}${x.trial?' (practice)':''}${x.status==='live'?' (live)':x.status==='done'?' (done)':''}</option>`).join('')}</select></label></div>`;
   if(!m)return pick;
-  if(VIEW)return pick+(m.inns?.length?boardHTML(m,true):`<div class="empty">${esc(sideName(m,1))} v ${esc(sideName(m,2))} starts at ${esc(ampm(m.time))}.</div>`)+`<p class="sm mute" style="margin:8px 0 0">Umpires: ${esc(m.ump||'TBA')} · Scorers: ${esc(m.scr||'TBA')}</p>`+(m.status==='done'?`<div class="card" style="margin-top:16px"><h3>${esc(result(m)?.text)}</h3><div class="acts"><button data-a="copy">Copy summary for WhatsApp</button></div></div>`:'')+'<h2>Scorecard</h2>'+cardHTML(m);
+  if(VIEW)return pick+(m.trial?`<div class="card" style="margin-top:12px;border-color:var(--red)"><b>Practice match.</b> Not counted in the points table, bracket or leaders.</div>`:'')+(m.inns?.length?boardHTML(m,true):`<div class="empty">${esc(sideName(m,1))} v ${esc(sideName(m,2))} starts at ${esc(ampm(m.time))}.</div>`)+`<p class="sm mute" style="margin:8px 0 0">Umpires: ${esc(m.ump||'TBA')} · Scorers: ${esc(m.scr||'TBA')}</p>`+(m.status==='done'?`<div class="card" style="margin-top:16px"><h3>${esc(result(m)?.text)}</h3><div class="acts"><button data-a="copy">Copy summary for WhatsApp</button></div></div>`:'')+'<h2>Scorecard</h2>'+cardHTML(m);
   const a=side(m,1),b=side(m,2);
   if(!m.inns?.length){
     if(!a||!b)return pick+`<div class="empty">This match is waiting for ${esc(!a?srcLabel(m.s1):srcLabel(m.s2))}.</div>`;
@@ -422,7 +422,7 @@ function score(){
       <button class="x" data-a="xm" data-x="wd">Wide</button><button class="x" data-a="xm" data-x="nb">No ball</button><button class="x" data-a="xm" data-x="b">Bye</button><button class="x" data-a="xm" data-x="lb">Leg bye</button><button class="wk x" data-a="wkm">Wicket</button></div>
       <div class="acts"><button data-a="undo" ${I.balls.length?'':'disabled'}>Undo last ball</button><button data-a="swap">Swap strike</button><button data-a="endinn">End innings now</button></div>`;
   }
-  const tr=m.trial?`<div class="card" style="margin-top:12px;border-color:var(--red)"><b>Practice match.</b> Not counted in the bracket or leaders. <button data-a="rtrial" style="margin-left:8px">Reset practice match</button></div>`:'';
+  const tr=m.trial?`<div class="card" style="margin-top:12px;border-color:var(--red)"><b>Practice match.</b> Not counted in the points table, bracket or leaders.${canEdit()?` <div class="acts"><button data-a="rtrial">Reset practice match</button><button data-a="demo">Make it India v Australia</button></div>`:''}</div>`:'';
   return pick+tr+`<p class="sm mute" style="margin:8px 0 0">Umpires: ${esc(m.ump||'TBA')} · Scorers: ${esc(m.scr||'TBA')}</p>`+boardHTML(m,true)+ctl+`<h2>Scorecard</h2>`+cardHTML(m);
 }
 function cardHTML(m){
@@ -666,6 +666,12 @@ document.addEventListener('click',e=>{
   if(a==='cinfo'){infoEdit=false;pend=false;return draw()}
   if(a==='sinfo'){S.info=readInfo();put('config/info',S.info);infoEdit=false;pend=false;document.activeElement?.blur?.();toast('Saved for everyone');return draw()}
   if(a==='rinfo')return ask('Put back the original rules and prizes?','Reset',()=>{S.info=null;put('config/info',null);infoEdit=false;draw()});
+  if(a==='demo')return ask('Turn the practice match into India v Australia and clear its balls?','Set up',()=>{
+    const mk=(id,name,o,ps)=>({id,name,order:o,trial:true,players:ps.map((n,i)=>({id:id+'p'+(i+1),name:n.replace('*',''),cap:n.endsWith('*'),ok:true}))});
+    const A=mk('tT1','India',90,['Rohit Sharma*','Shubman Gill','Virat Kohli','Rishabh Pant','Hardik Pandya','Ravindra Jadeja','Kuldeep Yadav','Jasprit Bumrah']);
+    const B=mk('tT2','Australia',91,['Pat Cummins*','Travis Head','Mitchell Marsh','Steve Smith','Glenn Maxwell','Marnus Labuschagne','Mitchell Starc','Adam Zampa']);
+    S.teams.tT1=A;S.teams.tT2=B;saveT(A);saveT(B);
+    Object.assign(m,{t1:'tT1',t2:'tT2',inns:[],status:'scheduled',stage:'Practice match · not counted',overs:S.cfg.overs});delete m.toss;delete m.tieWin;delete m.result;saveM(m);toast('India v Australia ready');draw()});
   if(a==='rtrial')return ask('Clear all balls from the practice match?','Reset',()=>{Object.assign(m,{inns:[],status:'scheduled'});delete m.toss;delete m.tieWin;delete m.result;saveM(m);draw()});
   if(a==='reopen'){m.status='live';saveM(m);return draw()}
   if(a==='copy'){navigator.clipboard?.writeText(summary(m)).then(()=>toast('Summary copied'),()=>modal(`<h3>Copy this summary</h3><textarea rows="10" style="width:100%">${esc(summary(m))}</textarea><div class="acts"><button data-a="close">Done</button></div>`));return}
