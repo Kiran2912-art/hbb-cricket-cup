@@ -1,11 +1,11 @@
-// Paste your Firebase web app settings here (Firebase console → Project settings → Your apps).
-// These values are not secret: they only identify the project. Access is controlled by the database rules.
+// Firebase web app settings. These only identify the project; the database rules protect the data.
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  databaseURL: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  storageBucket: "PASTE_HERE",
-  messagingSenderId: "PASTE_HERE",
-  appId: "PASTE_HERE"
+  apiKey: "AIzaSyBQ4MqH7weV4HJSVsoFEN8DQAWhdjwUkvI",
+  authDomain: "hbb-cricket-cup.firebaseapp.com",
+  databaseURL: "https://hbb-cricket-cup-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "hbb-cricket-cup",
+  storageBucket: "hbb-cricket-cup.firebasestorage.app",
+  messagingSenderId: "818530023448",
+  appId: "1:818530023448:web:e2be83affb9b0f0c452b6d",
+  measurementId: "G-NNJT7NBXFN"
 };
