@@ -394,9 +394,12 @@ function score(){
   if(VIEW)return pick+(m.trial?`<div class="card" style="margin-top:12px;border-color:var(--red)"><b>Practice match.</b> Not counted in the points table, bracket or leaders.</div>`:'')+(m.inns?.length?boardHTML(m,true):`<div class="empty">${esc(sideName(m,1))} v ${esc(sideName(m,2))} starts at ${esc(ampm(m.time))}.</div>`)+`<p class="sm mute" style="margin:8px 0 0">Umpires: ${esc(m.ump||'TBA')} · Scorers: ${esc(m.scr||'TBA')}</p>`+(m.status==='done'?`<div class="card" style="margin-top:16px"><h3>${esc(result(m)?.text)}</h3><div class="acts"><button data-a="copy">Copy summary for WhatsApp</button></div></div>`:'')+'<h2>Scorecard</h2>'+cardHTML(m);
   const a=side(m,1),b=side(m,2);
   if(!m.inns?.length){
-    if(!a||!b)return pick+`<div class="empty">This match is waiting for ${esc(!a?srcLabel(m.s1):srcLabel(m.s2))}.</div>`;
-    return pick+`<div class="card" style="margin-top:16px"><h3>${esc(tn(a))} v ${esc(tn(b))}</h3><p class="mute">${esc(m.stage)} · ${esc(mOv(m))} overs a side · ${esc(ampm(m.time))}, ground ${esc(m.ground)}</p>
-      <div class="frm"><label>Toss won by<select id="tw"><option value="${esc(a)}">${esc(tn(a))}</option><option value="${esc(b)}">${esc(tn(b))}</option></select></label>
+    const ko=!!m.s1,all8=tids().map(id=>[id,tn(id)]);
+    const tsel=(id,cur)=>`<select id="${id}"><option value="">Choose team…</option>${all8.map(([v,n])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+    if(!ko&&(!a||!b))return pick+`<div class="empty">This match is waiting for ${esc(!a?srcLabel(m.s1):srcLabel(m.s2))}.</div>`;
+    return pick+`<div class="card" style="margin-top:16px"><h3>${ko?esc(m.code)+' · pick the teams':esc(tn(a))+' v '+esc(tn(b))}</h3>
+      ${ko?`<div class="frm" style="margin-bottom:12px"><label>Team 1 (${esc(srcLabel(m.s1))})${tsel('kt1',a)}</label><label>Team 2 (${esc(srcLabel(m.s2))})${tsel('kt2',b)}</label></div>`:''}<p class="mute">${esc(m.stage)} · ${esc(mOv(m))} overs a side · ${esc(ampm(m.time))}, ground ${esc(m.ground)}</p>
+      <div class="frm"><label>Toss won by<select id="tw"><option value="1">${ko?'Team 1':esc(tn(a))}</option><option value="2">${ko?'Team 2':esc(tn(b))}</option></select></label>
       <label>Elected to<select id="tc"><option value="bat">Bat first</option><option value="bowl">Bowl first</option></select></label>
       <label>Overs a side<input id="tov" type="number" min="1" max="50" value="${esc(mOv(m))}"></label></div>
       <div class="acts"><button class="pri" data-a="start">Start match</button></div></div>`;
@@ -691,7 +694,9 @@ document.addEventListener('click',e=>{
     const b=I.balls.pop();if(b)I.cur={s:b.s,ns:b.ns,bw:b.bw};saveM(m);return draw()}
   if(a==='swap'){const I=m.inns[m.inns.length-1],c=I.cur||(I.cur={});[c.s,c.ns]=[c.ns||null,c.s||null];saveM(m);return draw()}
   if(a==='endinn')return ask('End this innings now?','End innings',()=>{m.inns[m.inns.length-1].closed=true;saveM(m);draw()});
-  if(a==='start'){const w=$('#tw').value,ch=$('#tc').value,t1=side(m,1),t2=side(m,2),o=w===t1?t2:t1,bat=ch==='bat'?w:o;
+  if(a==='start'){const t1=$('#kt1')?.value||side(m,1),t2=$('#kt2')?.value||side(m,2);
+    if(!t1||!t2||t1===t2)return toast('Pick two different teams first');
+    const w=$('#tw').value==='2'?t2:t1,ch=$('#tc').value,o=w===t1?t2:t1,bat=ch==='bat'?w:o;
     Object.assign(m,{t1,t2,toss:{w,c:ch},overs:Math.max(1,+$('#tov').value||S.cfg.overs),status:'live',inns:[{bat,bowl:bat===t1?t2:t1,balls:[],cur:{s:null,ns:null,bw:null}}]});
     saveM(m);return draw()}
   if(a==='inn2'){const I=m.inns[0];m.inns.push({bat:I.bowl,bowl:I.bat,balls:[],cur:{s:null,ns:null,bw:null}});saveM(m);return draw()}
