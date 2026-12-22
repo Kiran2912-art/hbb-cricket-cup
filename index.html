@@ -380,10 +380,7 @@ function home(){
   else if(!ms.length)hero=`<div class="empty"><h3>Fixtures not planned yet</h3><p class="mute">Pick a format that fits your ${esc(S.cfg.start)}–${esc(S.cfg.end)} window.</p><a href="#fixtures"><button class="pri">Plan fixtures</button></a></div>`;
   else{const f=byCode('F');hero=`<section class="board"><div><div class="lbl">Champions</div><div class="big num">${esc(f&&f.status==='done'?tn(result(f)?.win):'Tournament complete')}</div></div></section>`}
   const groups=[...new Set(ms.map(m=>m.group).filter(Boolean))];
-  return hero+`<div class="cols" style="margin-top:20px">
-    <div><h2 style="margin-top:0">Match day</h2><div class="card">${ms.map(fxRow).join('')||'<p class="mute">No fixtures yet.</p>'}</div></div>
-    <div><h2 style="margin-top:0">${groups.length?'Standings':'Bracket'}</h2>${groups.length?groups.map(g=>miniTable(g)).join(''):bracketHTML()}
-</div></div>${topTables()}`;
+  return hero+topTables()+`<h2>${groups.length?'League standings':'Bracket'}</h2>${groups.length?groups.map(g=>miniTable(g)).join(''):bracketHTML()}<p class="mute sm">All match pairings and results are in the Fixtures tab.</p>`;
 }
 function miniTable(g){const r=table(g);return`<div class="card" style="margin-bottom:12px"><h3>${g==='L'?'League':'Group '+esc(g)}</h3><table><thead><tr><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">Pts</th><th class="n">NRR</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td>${i<(g==='L'?4:2)?'<b>':''}${esc(tn(x.id))}${i<(g==='L'?4:2)?'</b>':''}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.pts}</td><td class="n">${x.nrr>=0?'+':''}${x.nrr.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`}
 
