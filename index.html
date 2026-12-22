@@ -719,10 +719,12 @@ document.addEventListener('click',e=>{
       m.inns[0]={bat,bowl:bat===m.t1?m.t2:m.t1,balls:[],cur:{s:null,ns:null,bw:null}}}
     m.toss={w,c};saveM(m);close();toast('Toss updated');return draw()}
   if(a==='rmatch'){const nm=sideName(m,1)+' v '+sideName(m,2);
-    return ask(`Reset ${m.code} (${nm})? This deletes the toss and every ball. It can't be undone.`,'Reset match',()=>{
+    return ask(`Reset ${m.code} (${nm})? This deletes the toss and every ball. It can't be undone.`,'Yes, continue',()=>modal(`<h3>Are you sure?</h3><p>Type <b>${esc(m.code)}</b> below to reset ${esc(nm)}.</p><input id="rm-code" type="text" autocomplete="off" style="width:100%" placeholder="${esc(m.code)}"><div class="acts"><button class="pri" data-a="rmok">Reset match</button><button data-a="close">Cancel</button></div>`))}
+  if(a==='rmok'){if(($('#rm-code').value||'').trim().toUpperCase()!==String(m.code).toUpperCase())return toast('Code does not match. Nothing was reset.');
+    close();{
       Object.assign(m,{inns:[],status:'scheduled'});delete m.toss;delete m.tieWin;delete m.result;
       if(m.s1){delete m.t1;delete m.t2}
-      saveM(m);toast(m.code+' reset');draw()})}
+      saveM(m);toast(m.code+' reset');draw()}return}
   if(a==='rtrial')return ask('Clear all balls from the practice match?','Reset',()=>{Object.assign(m,{inns:[],status:'scheduled'});delete m.toss;delete m.tieWin;delete m.result;saveM(m);draw()});
   if(a==='reopen'){m.status='live';saveM(m);return draw()}
   if(a==='copy'){navigator.clipboard?.writeText(summary(m)).then(()=>toast('Summary copied'),()=>modal(`<h3>Copy this summary</h3><textarea rows="10" style="width:100%">${esc(summary(m))}</textarea><div class="acts"><button data-a="close">Done</button></div>`));return}
