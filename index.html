@@ -91,6 +91,14 @@ main{padding-bottom:60px}
 .bm div{display:flex;justify-content:space-between;padding:8px 12px;gap:8px}.bm div+div{border-top:1px solid var(--line)}
 .bm .hd{background:var(--field);color:#fff;font-size:13px;font-weight:600}
 .bm .w{font-weight:700;color:var(--red)}
+.champ{background:radial-gradient(120% 90% at 20% 0%,#1d6b47,var(--field) 60%);color:#fff;border-radius:18px;padding:22px;margin-top:20px;display:grid;gap:18px}
+.champ .cw{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.champ .trophy{width:110px;flex:none;filter:drop-shadow(0 6px 18px #0006)}
+.champ .cn{font-size:clamp(44px,9vw,84px);font-weight:700;margin:4px 0;color:#f4c542}.champ .cr{font-size:18px;font-weight:600;margin:0 0 6px}
+.champ .lbl{color:#cfe6d9;font-size:14px}.champ .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.champ .who{display:grid;gap:6px;align-content:start}.champ .row{display:flex;justify-content:space-between;gap:10px;background:var(--field2);border-radius:10px;padding:8px 12px}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.aw{background:#ffffff14;border-radius:12px;padding:10px 12px}.aw .t{font-family:"Barlow Condensed";font-size:22px;font-weight:600}.big2{font-size:34px;font-weight:700;color:#f4c542}
+.cbtn{margin-top:8px;background:#f4c542;border-color:#f4c542;color:#14301f}.cb{margin:0;font-weight:600;background:#d7263d;border-radius:10px;padding:10px 14px}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:20}
 .card-t th,.card-t td{padding:7px 6px}.card-t td:first-child{min-width:120px}
 .bm .off{display:grid;gap:2px;justify-content:start;font-size:13px;color:var(--mute);background:var(--bg)}.bm .off b{color:var(--ink);font-weight:600}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;padding:16px;z-index:9}
@@ -363,7 +371,9 @@ function home(){
   const live=realLive.length?realLive:all().filter(m=>m.status==='live');
   const next=ms.find(m=>m.status!=='done'&&m.status!=='live');
   let hero='';
-  if(live.length)hero=live.map(m=>boardHTML(m,false)).join('');
+  const fin=byCode('F');
+  if(fin&&fin.status==='done'&&fin.inns?.length===2){hero=champHTML(fin);if(!confettiDone){confettiDone=true;setTimeout(confetti,300)}}
+  else if(live.length)hero=live.map(m=>boardHTML(m,false)).join('');
   else if(next)hero=`<section class="board"><div><div class="lbl">Next up · ${esc(next.code)} · ${esc(next.stage)}</div><div class="big num" style="font-size:clamp(40px,7vw,72px)">${esc(sideName(next,1))}<br><span style="color:#b9d6c6">v</span> ${esc(sideName(next,2))}</div></div>
     <div class="who"><div class="row"><span>Start</span><span class="num">${esc(ampm(next.time))}</span></div><div class="row"><span>Ground</span><span class="num">${esc(next.ground)}</span></div><div class="row"><span>Overs</span><span class="num">${esc(mOv(next))}</span></div><a href="#score" style="color:#fff;font-weight:600">${VIEW?'Live score →':'Go to toss and scoring →'}</a></div></section>`;
   else if(!ms.length)hero=`<div class="empty"><h3>Fixtures not planned yet</h3><p class="mute">Pick a format that fits your ${esc(S.cfg.start)}–${esc(S.cfg.end)} window.</p><a href="#fixtures"><button class="pri">Plan fixtures</button></a></div>`;
@@ -665,6 +675,38 @@ function qualHTML(){
   const ids=table('L').map(r=>r.id);
   return`<h2>What each team needs</h2><p class="mute">Top 4 reach the semi-finals. Worked out from the ${q.rem} league match${q.rem>1?'es':''} still to finish; ties in a match are ignored.</p><div class="card">${ids.map(t=>`<div class="fx" style="grid-template-columns:minmax(0,1fr)"><div>${qualLine(t,q)}</div></div>`).join('')}</div>`;
 }
+
+/* ---------- celebration ---------- */
+function champHTML(f){
+  const r=result(f),w=r?.win,ru=w?(w===f.t1?f.t2:f.t1):null;
+  const{bat,bow}=agg();const tb=[...bat].sort((a,b)=>b.r-a.r||a.b-b.b)[0],tw=[...bow].filter(x=>x.b).sort((a,b)=>b.w-a.w||a.r/a.b-b.r/b.b)[0],ts=[...bat].sort((a,b)=>b.s-a.s)[0];
+  const sc=f.inns.map(I=>{const s=inn(I);return`<div class="row"><span>${esc(tn(I.bat))}</span><span class="num">${s.runs}/${s.w} (${ovs(s.legal)})</span></div>`}).join('');
+  const aw=(l,id,v)=>id?`<div class="aw"><div class="lbl">${l}</div><div class="t">${esc(pn(id))}</div><div class="lbl">${esc(tn(P[id]?.team))}</div><div class="num big2">${v}</div></div>`:'';
+  return`<section class="champ"><div class="cw">
+    <svg class="trophy" viewBox="0 0 120 140" aria-hidden="true"><path d="M30 10h60v28c0 22-13 38-30 38S30 60 30 38z" fill="#f4c542"/><path d="M30 18H12c0 18 8 30 22 32M90 18h18c0 18-8 30-22 32" fill="none" stroke="#f4c542" stroke-width="7"/><rect x="52" y="76" width="16" height="24" fill="#d9a92e"/><rect x="34" y="100" width="52" height="12" rx="3" fill="#f4c542"/><rect x="26" y="112" width="68" height="16" rx="4" fill="#d9a92e"/><path d="M60 24l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff8"/></svg>
+    <div><div class="lbl">${esc(S.cfg.name||'HBB Cricket Cup')} · Champions</div>
+    <h2 class="cn">${esc(w?tn(w):'Final complete')}</h2>
+    <p class="cr">${esc(r?.text||'')}</p>
+    ${ru?`<p class="lbl">Runner-up: <b style="color:#fff">${esc(tn(ru))}</b></p>`:''}
+    <button data-celebrate class="cbtn">🎉 Celebrate again</button></div></div>
+    <div class="cgrid"><div class="who"><div class="lbl">Final</div>${sc}</div>
+    <div class="awards">${aw('Most runs',tb?.id,tb?.r)}${aw('Most wickets',tw?.id,tw?.w)}${ts&&ts.s?aw('Most sixes',ts.id,ts.s):''}</div></div>
+    <p class="cb">🎂 Prize distribution and birthday celebration at 5:00 PM. Everyone please stay back!</p>
+  </section>`;
+}
+let confettiDone=false;
+function confetti(){
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  let c=document.getElementById('cf');if(!c){c=document.createElement('canvas');c.id='cf';document.body.appendChild(c)}
+  const x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d7263d','#ffffff','#f4c542','#2fbf71','#4aa3ff'];
+  const ps=Array.from({length:Math.min(220,Math.round(W/4))},()=>({x:Math.random()*W,y:-20-Math.random()*H,vx:-1+Math.random()*2,vy:2+Math.random()*3,s:5+Math.random()*7,r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function f(t){x.clearRect(0,0,W,H);const k=t-t0;
+    ps.forEach(p=>{p.x+=p.vx+Math.sin((k+p.y)/300);p.y+=p.vy;p.r+=p.vr;if(p.y>H+20&&k<5000){p.y=-20;p.x=Math.random()*W}
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(k<8000)requestAnimationFrame(f);else c.remove()})(t0);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-celebrate]'))confetti()});
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
