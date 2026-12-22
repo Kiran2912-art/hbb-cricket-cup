@@ -677,6 +677,7 @@ function qualHTML(){
 }
 
 /* ---------- celebration ---------- */
+const AWARD_FIX={wk:'t1r4',mos:'t1r2'};
 function champHTML(f){
   const r=result(f),w=r?.win,ru=w?(w===f.t1?f.t2:f.t1):null;
   const{bat,bow}=agg();const tb=[...bat].sort((a,b)=>b.r-a.r||a.b-b.b)[0],tw=[...bow].filter(x=>x.b).sort((a,b)=>b.w-a.w||a.r/a.b-b.r/b.b)[0],ts=[...bat].sort((a,b)=>b.s-a.s)[0];
@@ -690,7 +691,7 @@ function champHTML(f){
     ${ru?`<p class="lbl">Runner-up: <b style="color:#fff">${esc(tn(ru))}</b></p>`:''}
     <button data-celebrate class="cbtn">🎉 Celebrate again</button></div></div>
     <div class="cgrid"><div class="who"><div class="lbl">Final</div>${sc}</div>
-    <div class="awards">${aw('Most runs',tb?.id,tb?.r)}${aw('Most wickets',tw?.id,tw?.w)}${ts&&ts.s?aw('Most sixes',ts.id,ts.s):''}</div></div>
+    <div class="awards">${P[AWARD_FIX.mos]?aw('🌟 Man of the Series',AWARD_FIX.mos,'🏅'):''}${aw('Most runs',tb?.id,tb?.r)}${P[AWARD_FIX.wk]?aw('Best bowler',AWARD_FIX.wk,'🎯'):aw('Most wickets',tw?.id,tw?.w)}${ts&&ts.s?aw('Most sixes',ts.id,ts.s):''}</div></div>
     <p class="cb">🎂 Prize distribution and birthday celebration at 5:00 PM. Everyone please stay back!</p>
   </section>`;
 }
