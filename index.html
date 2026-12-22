@@ -685,7 +685,7 @@ function champHTML(f){
   const sc=f.inns.map(I=>{const s=inn(I);return`<div class="row"><span>${esc(tn(I.bat))}</span><span class="num">${s.runs}/${s.w} (${ovs(s.legal)})</span></div>`}).join('');
   const aw=(l,id,v)=>id?`<div class="aw"><div class="lbl">${l}</div><div class="t">${esc(pn(id))}</div><div class="lbl">${esc(tn(P[id]?.team))}</div><div class="num big2">${v}</div></div>`:'';
   return`<section class="champ"><div class="cw">
-    
+    <svg class="trophy" viewBox="0 0 120 140" aria-hidden="true"><path d="M30 10h60v28c0 22-13 38-30 38S30 60 30 38z" fill="#f4c542"/><path d="M30 18H12c0 18 8 30 22 32M90 18h18c0 18-8 30-22 32" fill="none" stroke="#f4c542" stroke-width="7"/><rect x="52" y="76" width="16" height="24" fill="#d9a92e"/><rect x="34" y="100" width="52" height="12" rx="3" fill="#f4c542"/><rect x="26" y="112" width="68" height="16" rx="4" fill="#d9a92e"/><path d="M60 24l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff8"/></svg>
     <div><div class="lbl">${esc(S.cfg.name||'HBB Cricket Cup')} · Champions</div>
     <h2 class="cn">${esc(w?tn(w):'Final complete')}</h2>
     <p class="cr">${esc(r?.text||'')}</p>
