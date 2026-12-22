@@ -358,7 +358,8 @@ function fxRow(m){
 function home(){
   const ms=sorted();
   if(!tids().length)return`<div class="empty"><h3>No teams yet</h3><p class="mute">Paste your team sheet to get started.</p><a href="#teams"><button class="pri">Add teams</button></a></div>`;
-  const live=all().filter(m=>m.status==='live');
+  const realLive=ms.filter(m=>m.status==='live');
+  const live=realLive.length?realLive:all().filter(m=>m.status==='live');
   const next=ms.find(m=>m.status!=='done'&&m.status!=='live');
   let hero='';
   if(live.length)hero=live.map(m=>boardHTML(m,false)).join('');
