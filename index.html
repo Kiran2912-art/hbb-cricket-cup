@@ -91,6 +91,7 @@ main{padding-bottom:60px}
 .bm div{display:flex;justify-content:space-between;padding:8px 12px;gap:8px}.bm div+div{border-top:1px solid var(--line)}
 .bm .hd{background:var(--field);color:#fff;font-size:13px;font-weight:600}
 .bm .w{font-weight:700;color:var(--red)}
+.lead{min-width:560px}.lead td,.lead th{padding:8px 8px}.lead tbody tr:nth-child(-n+3) td:first-child{color:var(--red);font-weight:700}
 .champ{background:radial-gradient(120% 90% at 20% 0%,#1d6b47,var(--field) 60%);color:#fff;border-radius:18px;padding:22px;margin-top:20px;display:grid;gap:18px}
 .champ .cw{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.champ .trophy{width:110px;flex:none;filter:drop-shadow(0 6px 18px #0006)}
 .champ .cn{font-size:clamp(44px,9vw,84px);font-weight:700;margin:4px 0;color:#f4c542}.champ .cr{font-size:18px;font-weight:600;margin:0 0 6px}
@@ -382,7 +383,7 @@ function home(){
   return hero+`<div class="cols" style="margin-top:20px">
     <div><h2 style="margin-top:0">Match day</h2><div class="card">${ms.map(fxRow).join('')||'<p class="mute">No fixtures yet.</p>'}</div></div>
     <div><h2 style="margin-top:0">${groups.length?'Standings':'Bracket'}</h2>${groups.length?groups.map(g=>miniTable(g)).join(''):bracketHTML()}
-    <h2>Leaders</h2>${leadersMini()}</div></div>`;
+</div></div>${topTables()}`;
 }
 function miniTable(g){const r=table(g);return`<div class="card" style="margin-bottom:12px"><h3>${g==='L'?'League':'Group '+esc(g)}</h3><table><thead><tr><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">Pts</th><th class="n">NRR</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td>${i<(g==='L'?4:2)?'<b>':''}${esc(tn(x.id))}${i<(g==='L'?4:2)?'</b>':''}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.pts}</td><td class="n">${x.nrr>=0?'+':''}${x.nrr.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`}
 
@@ -684,7 +685,7 @@ function champHTML(f){
   const sc=f.inns.map(I=>{const s=inn(I);return`<div class="row"><span>${esc(tn(I.bat))}</span><span class="num">${s.runs}/${s.w} (${ovs(s.legal)})</span></div>`}).join('');
   const aw=(l,id,v)=>id?`<div class="aw"><div class="lbl">${l}</div><div class="t">${esc(pn(id))}</div><div class="lbl">${esc(tn(P[id]?.team))}</div><div class="num big2">${v}</div></div>`:'';
   return`<section class="champ"><div class="cw">
-    <svg class="trophy" viewBox="0 0 120 140" aria-hidden="true"><path d="M30 10h60v28c0 22-13 38-30 38S30 60 30 38z" fill="#f4c542"/><path d="M30 18H12c0 18 8 30 22 32M90 18h18c0 18-8 30-22 32" fill="none" stroke="#f4c542" stroke-width="7"/><rect x="52" y="76" width="16" height="24" fill="#d9a92e"/><rect x="34" y="100" width="52" height="12" rx="3" fill="#f4c542"/><rect x="26" y="112" width="68" height="16" rx="4" fill="#d9a92e"/><path d="M60 24l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff8"/></svg>
+    
     <div><div class="lbl">${esc(S.cfg.name||'HBB Cricket Cup')} · Champions</div>
     <h2 class="cn">${esc(w?tn(w):'Final complete')}</h2>
     <p class="cr">${esc(r?.text||'')}</p>
@@ -708,6 +709,18 @@ function confetti(){
     if(k<8000)requestAnimationFrame(f);else c.remove()})(t0);
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-celebrate]'))confetti()});
+
+function topTables(){
+  const{bat,bow}=agg();if(!bat.length)return'';
+  const f2=v=>isFinite(v)?v.toFixed(2):'-';
+  const B=[...bat].sort((a,b)=>b.r-a.r||a.b-b.b).slice(0,10);
+  const W=[...bow].filter(x=>x.b).sort((a,b)=>b.w-a.w||a.r/a.b-b.r/b.b).slice(0,10);
+  return`<h2>Top 10 batters</h2><div class="scroll card" style="padding:0"><table class="lead"><thead><tr><th class="n">#</th><th>Player</th><th class="n">Inn</th><th class="n">Runs</th><th class="n">Balls</th><th class="n">HS</th><th class="n">Avg</th><th class="n">SR</th><th class="n">4s</th><th class="n">6s</th></tr></thead><tbody>
+  ${B.map((x,i)=>{const outs=x.inn-x.no;return`<tr><td class="n">${i+1}</td><td><b>${esc(pn(x.id))}</b><br><span class="mute sm">${esc(tn(P[x.id]?.team))}</span></td><td class="n">${x.inn}</td><td class="n"><b>${x.r}</b></td><td class="n">${x.b}</td><td class="n">${x.hs}</td><td class="n">${outs?f2(x.r/outs):'-'}</td><td class="n">${x.b?(x.r*100/x.b).toFixed(1):'-'}</td><td class="n">${x.f}</td><td class="n">${x.s}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>Top 10 bowlers</h2><div class="scroll card" style="padding:0"><table class="lead"><thead><tr><th class="n">#</th><th>Player</th><th class="n">Overs</th><th class="n">Wkts</th><th class="n">Runs</th><th class="n">Best</th><th class="n">Avg</th><th class="n">Econ</th><th class="n">SR</th></tr></thead><tbody>
+  ${W.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(pn(x.id))}</b><br><span class="mute sm">${esc(tn(P[x.id]?.team))}</span></td><td class="n">${ovs(x.b)}</td><td class="n"><b>${x.w}</b></td><td class="n">${x.r}</td><td class="n">${x.best[0]}/${x.best[1]}</td><td class="n">${x.w?f2(x.r/x.w):'-'}</td><td class="n">${rate(x.r,x.b)}</td><td class="n">${x.w?(x.b/x.w).toFixed(1):'-'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="mute sm">Avg = runs per dismissal (batting) or runs per wicket (bowling). SR = runs per 100 balls (batting) or balls per wicket (bowling). Practice match not counted.</p>`;
+}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
