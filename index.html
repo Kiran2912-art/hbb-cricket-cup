@@ -404,12 +404,12 @@ function score(){
   const i=m.inns.length-1,I=m.inns[i],c=I.cur||{},s=inn(I),done=innDone(m,i);
   let ctl='';
   if(m.status==='done'){
-    ctl=`<div class="card" style="margin-top:16px"><h3>${esc(result(m)?.text)}</h3><div class="acts"><button data-a="copy">Copy summary for WhatsApp</button><button data-a="reopen">Reopen scoring</button><button data-a="rmatch">Reset match</button></div></div>`;
+    ctl=`<div class="card" style="margin-top:16px"><h3>${esc(result(m)?.text)}</h3><div class="acts"><button data-a="copy">Copy summary for WhatsApp</button><button data-a="reopen">Reopen scoring</button><button data-a="etoss">Edit toss</button><button data-a="rmatch">Reset match</button></div></div>`;
   }else if(done){
-    if(i===0)ctl=`<div class="card" style="margin-top:16px"><h3>Innings complete: ${esc(tn(I.bat))} ${s.runs}/${s.w}</h3><p>${esc(tn(I.bowl))} need ${target(m)} to win.</p><div class="acts"><button class="pri" data-a="inn2">Start 2nd innings</button><button data-a="undo">Undo last ball</button><button data-a="rmatch">Reset match</button></div></div>`;
+    if(i===0)ctl=`<div class="card" style="margin-top:16px"><h3>Innings complete: ${esc(tn(I.bat))} ${s.runs}/${s.w}</h3><p>${esc(tn(I.bowl))} need ${target(m)} to win.</p><div class="acts"><button class="pri" data-a="inn2">Start 2nd innings</button><button data-a="undo">Undo last ball</button><button data-a="etoss">Edit toss</button><button data-a="rmatch">Reset match</button></div></div>`;
     else{const r=result(m),ko=!m.group;
       ctl=`<div class="card" style="margin-top:16px"><h3>${esc(r.text)}</h3>${r.tie&&ko?`<div class="frm"><label>Tiebreak winner (super over or bowl-out)<select data-c="tie"><option value="">Choose…</option>${[a,b].map(t=>`<option value="${esc(t)}" ${m.tieWin===t?'selected':''}>${esc(tn(t))}</option>`).join('')}</select></label></div>`:''}
-      <div class="acts"><button class="pri" data-a="finish" ${r.tie&&ko&&!m.tieWin?'disabled':''}>Complete match</button><button data-a="undo">Undo last ball</button><button data-a="rmatch">Reset match</button></div></div>`}
+      <div class="acts"><button class="pri" data-a="finish" ${r.tie&&ko&&!m.tieWin?'disabled':''}>Complete match</button><button data-a="undo">Undo last ball</button><button data-a="etoss">Edit toss</button><button data-a="rmatch">Reset match</button></div></div>`}
   }else{
     const out=outSet(I),bt=(S.teams[I.bat]?.players||[]).filter(p=>!out.has(p.id)),bw=S.teams[I.bowl]?.players||[];
     const opt=(list,cur,excl)=>`<option value="">Choose…</option>`+list.filter(p=>p.id===cur||!excl.includes(p.id)).map(p=>`<option value="${esc(p.id)}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('');
@@ -422,7 +422,7 @@ function score(){
       <label>Bowler (max ${esc(S.cfg.bowlerMax)} over${S.cfg.bowlerMax>1?'s':''}${S.cfg.oneExtra?(xUsed?'; extra over used':'; one bowler may bowl 1 extra'):''})<select data-c="pick" data-k="bw">${opt(bwl,c.bw,[])}</select></label></div>
       <div class="pad">${[0,1,2,3,4,6].map(v=>`<button data-a="run" data-v="${v}">${v===0?'•':v}</button>`).join('')}
       <button class="x" data-a="xm" data-x="wd">Wide</button><button class="x" data-a="xm" data-x="nb">No ball</button><button class="x" data-a="xm" data-x="b">Bye</button><button class="x" data-a="xm" data-x="lb">Leg bye</button><button class="wk x" data-a="wkm">Wicket</button></div>
-      <div class="acts"><button data-a="undo" ${I.balls.length?'':'disabled'}>Undo last ball</button><button data-a="swap">Swap strike</button><button data-a="endinn">End innings now</button><button data-a="rmatch">Reset match</button></div>`;
+      <div class="acts"><button data-a="undo" ${I.balls.length?'':'disabled'}>Undo last ball</button><button data-a="swap">Swap strike</button><button data-a="endinn">End innings now</button><button data-a="etoss">Edit toss</button><button data-a="rmatch">Reset match</button></div>`;
   }
   const tr=m.trial?`<div class="card" style="margin-top:12px;border-color:var(--red)"><b>Practice match.</b> Not counted in the points table, bracket or leaders.${canEdit()?` <div class="acts"><button data-a="rtrial">Reset practice match</button><button data-a="demo">Make it India v Australia</button></div>`:''}</div>`:'';
   return pick+tr+`<p class="sm mute" style="margin:8px 0 0">Umpires: ${esc(m.ump||'TBA')} · Scorers: ${esc(m.scr||'TBA')}</p>`+boardHTML(m,true)+ctl+`<h2>Scorecard</h2>`+cardHTML(m);
@@ -706,6 +706,18 @@ document.addEventListener('click',e=>{
     const B=mk('tT2','Australia',91,['Pat Cummins*','Travis Head','Mitchell Marsh','Steve Smith','Glenn Maxwell','Marnus Labuschagne','Mitchell Starc','Adam Zampa']);
     S.teams.tT1=A;S.teams.tT2=B;saveT(A);saveT(B);
     Object.assign(m,{t1:'tT1',t2:'tT2',inns:[],status:'scheduled',stage:'Practice match · not counted',overs:S.cfg.overs});delete m.toss;delete m.tieWin;delete m.result;saveM(m);toast('India v Australia ready');draw()});
+  if(a==='etoss'){if(!m||!m.inns?.length)return;const t1=m.t1,t2=m.t2,T=m.toss||{};
+    const o=t=>`<option value="${esc(t)}" ${T.w===t?'selected':''}>${esc(tn(t))}</option>`;
+    return modal(`<h3>Edit toss · ${esc(m.code)}</h3><div class="frm"><label>Toss won by<select id="et-w">${o(t1)}${o(t2)}</select></label>
+      <label>Elected to<select id="et-c"><option value="bat" ${T.c!=='bowl'?'selected':''}>Bat first</option><option value="bowl" ${T.c==='bowl'?'selected':''}>Bowl first</option></select></label></div>
+      <p class="sm mute">If this changes which team bats first, it only works before any ball is bowled. After that, use Reset match.</p>
+      <div class="acts"><button class="pri" data-a="etok">Save toss</button><button data-a="close">Cancel</button></div>`)}
+  if(a==='etok'){const w=$('#et-w').value,c=$('#et-c').value,o=w===m.t1?m.t2:m.t1,bat=c==='bat'?w:o;
+    const balls=m.inns.reduce((s,I)=>s+(I.balls?.length||0),0);
+    if(bat!==m.inns[0].bat){
+      if(balls||m.inns.length>1)return toast('Balls are already bowled, so the batting side can\'t switch. Use Reset match.');
+      m.inns[0]={bat,bowl:bat===m.t1?m.t2:m.t1,balls:[],cur:{s:null,ns:null,bw:null}}}
+    m.toss={w,c};saveM(m);close();toast('Toss updated');return draw()}
   if(a==='rmatch'){const nm=sideName(m,1)+' v '+sideName(m,2);
     return ask(`Reset ${m.code} (${nm})? This deletes the toss and every ball. It can't be undone.`,'Reset match',()=>{
       Object.assign(m,{inns:[],status:'scheduled'});delete m.toss;delete m.tieWin;delete m.result;
