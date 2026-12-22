@@ -330,7 +330,7 @@ function boardHTML(m,full){
   let need='';
   const fin=m.status==='done'||innDone(m,i);
   if(fin&&i===1)need=result(m)?.text||'';
-  else if(i===1){const t=target(m),left=mOv(m)*6-s.legal,r=t-s.runs;need=r>0?`Need ${r} off ${left} ball${left===1?'':'s'}`:''}
+  else if(i===1){const t=target(m),left=mOv(m)*6-s.legal,r=t-s.runs;need=r>0?`Need ${r} off ${left} ball${left===1?'':'s'}${left>0?' · Required rate '+(r*6/left).toFixed(2):''}`:''}
   else need='Toss: '+esc(tn(m.toss?.w))+' chose to '+esc(m.toss?.c||'bat');
   const bat=id=>{if(!id)return '';const x=s.bat[id]||{r:0,b:0};return`<div class="row"><span>${esc(pn(id))}${id===c.s?' *':''}</span><span class="num">${x.r} (${x.b})</span></div>`};
   const bo=c.bw?s.bo[c.bw]||{b:0,r:0,w:0}:null;
@@ -340,6 +340,7 @@ function boardHTML(m,full){
     <div class="big num">${s.runs}/${s.w}</div>
     <div class="lbl">Overs ${ovs(s.legal)} of ${mOv(m)} · Run rate ${rate(s.runs,s.legal)}</div>
     <div style="margin-top:8px;font-weight:600">${esc(need)}</div>
+    ${m.group==='L'&&m.status!=='done'&&!m.trial?(()=>{const q=qual();return q?`<div class="lbl" style="margin-top:10px;line-height:1.45">${qualLine(m.t1,q)}<br>${qualLine(m.t2,q)}</div>`:''})():''}
     ${i===1?`<div class="lbl" style="margin-top:4px">${esc(tn(m.inns[0].bat))} ${inn(m.inns[0]).runs}/${inn(m.inns[0]).w} (${ovs(inn(m.inns[0]).legal)})</div>`:''}
   </div><div class="who">
     ${fin?`<div class="lbl">${m.status==='done'?'Match complete':'Innings complete'}</div><div class="row"><span>${esc(tn(m.inns[0].bat))}</span><span class="num">${inn(m.inns[0]).runs}/${inn(m.inns[0]).w} (${ovs(inn(m.inns[0]).legal)})</span></div>${m.inns[1]?`<div class="row"><span>${esc(tn(m.inns[1].bat))}</span><span class="num">${inn(m.inns[1]).runs}/${inn(m.inns[1]).w} (${ovs(inn(m.inns[1]).legal)})</span></div>`:''}`:''}${fin?'':`<div class="lbl">Batting</div>`}${fin?'':bat(c.s)+bat(c.ns)}${!fin&&!c.s&&!c.ns?'<div class="lbl">Waiting for batters</div>':''}
@@ -570,7 +571,7 @@ function offHTML(m){return`<div class="off"><span><b>Umpires</b> ${esc(m.ump||'T
 function tableV(){
   const gs=[...new Set(sorted().map(m=>m.group).filter(Boolean))];
   return(gs.length?`<h2>Points table</h2><p class="mute">Win 2, tie 1. Net run rate counts an all-out side as having faced its full overs.</p><div class="cols">${gs.map(g=>{const r=table(g);return`<div class="card"><h3>${g==='L'?'League':'Group '+esc(g)}</h3><div class="scroll"><table><thead><tr><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">L</th><th class="n">T</th><th class="n">Pts</th><th class="n">NRR</th></tr></thead><tbody>
-  ${r.map((x,i)=>`<tr><td>${i<(g==='L'?4:2)?'<b>':''}${esc(tn(x.id))}${i<(g==='L'?4:2)?'</b>':''}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.t}</td><td class="n"><b>${x.pts}</b></td><td class="n">${x.nrr>=0?'+':''}${x.nrr.toFixed(3)}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')}</div>`:'')+`<h2>Knockout bracket</h2>${bracketHTML()}`;
+  ${r.map((x,i)=>`<tr><td>${i<(g==='L'?4:2)?'<b>':''}${esc(tn(x.id))}${i<(g==='L'?4:2)?'</b>':''}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.t}</td><td class="n"><b>${x.pts}</b></td><td class="n">${x.nrr>=0?'+':''}${x.nrr.toFixed(3)}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')}</div>`:'')+qualHTML()+`<h2>Knockout bracket</h2>${bracketHTML()}`;
 }
 
 /* ---------- leaders ---------- */
@@ -631,6 +632,35 @@ function readInfo(){
   const L=id=>$('#'+id).value.split('\n').map(s=>s.trim()).filter(Boolean);
   const P=id=>L(id).map(s=>{const i=s.indexOf('|');return i<0?[s,'']:[s.slice(0,i).trim(),s.slice(i+1).trim()]});
   return{prizes:P('if-prizes'),fee:$('#if-fee').value.trim(),day:L('if-day'),format:L('if-format'),game:L('if-game'),discipline:L('if-discipline'),team:P('if-team')};
+}
+
+/* ---------- qualification ---------- */
+function qual(){
+  const ms=sorted().filter(m=>m.group==='L');if(!ms.length)return null;
+  const rem=ms.filter(m=>m.status!=='done'&&m.t1&&m.t2);
+  const tbl=table('L'),ids=tbl.map(r=>r.id),base={};tbl.forEach(r=>base[r.id]=r.pts);
+  const Q=4,out={};ids.forEach(id=>out[id]={w:new Set(),l:new Set(),n:new Set()});
+  const n=Math.min(rem.length,10);
+  for(let c=0;c<(1<<n);c++){
+    const p={...base},win={};
+    rem.slice(0,n).forEach((m,i)=>{const w=(c>>i)&1?m.t1:m.t2;p[w]+=2;win[m.code]=w});
+    ids.forEach(t=>{const S=ids.filter(o=>p[o]>p[t]).length,E=ids.filter(o=>p[o]===p[t]).length;
+      const st=S>=Q?'out':S+E<=Q?'in':'nrr';const nm=rem.slice(0,n).find(x=>x.t1===t||x.t2===t);const k=nm?(win[nm.code]===t?'w':'l'):'n';out[t][k].add(st)});
+  }
+  const say=s=>{const a=[...s];if(!a.length)return'';if(a.every(x=>x==='in'))return'qualifies';if(a.every(x=>x==='out'))return'is out';if(a.every(x=>x==='nrr'))return'net run rate decides';
+    if(!s.has('out'))return'qualifies, or net run rate decides';if(!s.has('in'))return'needs other results and net run rate';return'depends on other results'};
+  const res={};
+  ids.forEach(t=>{const o=out[t],m=rem.find(x=>x.t1===t||x.t2===t);
+    if(!m){const s=say(o.n);res[t]={done:true,text:s==='qualifies'?'Qualified for the semi-finals':s==='is out'?'Knocked out':'Waiting on other results: '+s}}
+    else{const opp=m.t1===t?m.t2:m.t1;res[t]={m:m.code,opp,win:say(o.w),lose:say(o.l)}}});
+  return{res,rem:rem.length,total:ms.length};
+}
+function qualLine(t,q){const r=q.res[t];if(!r)return'';if(r.done)return`<b>${esc(tn(t))}</b>: ${esc(r.text)}`;
+  return`<b>${esc(tn(t))}</b> win v ${esc(tn(r.opp))} (${esc(r.m)}): ${esc(r.win)} · lose: ${esc(r.lose)}`}
+function qualHTML(){
+  const q=qual();if(!q||!q.rem)return'';
+  const ids=table('L').map(r=>r.id);
+  return`<h2>What each team needs</h2><p class="mute">Top 4 reach the semi-finals. Worked out from the ${q.rem} league match${q.rem>1?'es':''} still to finish; ties in a match are ignored.</p><div class="card">${ids.map(t=>`<div class="fx" style="grid-template-columns:minmax(0,1fr)"><div>${qualLine(t,q)}</div></div>`).join('')}</div>`;
 }
 
 /* ---------- events ---------- */
